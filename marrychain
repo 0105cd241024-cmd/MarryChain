@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/**
+ * @title MarryChain - A blockchain-based marriage registry
+ * @dev This contract allows couples to register their marriage on the blockchain.
+ *      It stores marriage details, confirms partnerships, and allows public viewing.
+ */
+contract MarryChain {
+    struct Marriage {
+        address partner1;
+        address partner2;
+        string marriageDate;
+        bool isMarried;
+    }
+
+    mapping(address => Marriage) public marriages;
+    event MarriageRegistered(address indexed partner1, address indexed partner2, string marriageDate);
+    event MarriageDissolved(address indexed partner1, address indexed partner2);
+
+    /**
+     * @dev Register a marriage between two partners.
+     * @param _partner The address of your partner.
+     * @param _date The date of marriage (string for simplicity).
+     */
+    function registerMarriage(address _partner, string calldata _date) external {
+        require(_partner != msg.sender, "Cannot marry yourself.");
+        require(!marriages[msg.sender].isMarried, "You are already married.");
+        require(!marriages[_partner].isMarried, "Partner is already married.");
+
+        marriages[msg.sender] = Marriage(msg.sender, _partner, _date, true);
+        marriages[_partner] = Marriage(_partner, msg.sender, _date, true);
+
+        emit MarriageRegistered(msg.sender, _partner, _date);
+    }
+
+    /**
+     * @dev Dissolve a marriage. Can be called by either partner.
+     */
+    function dissolveMarriage() external {
+        Marriage memory m = marriages[msg.sender];
+        require(m.isMarried, "You are not married.");
+
+        address partner = m.partner2;
+        marriages[msg.sender].isMarried = false;
+        marriages[partner].isMarried = false;
+
+        emit MarriageDissolved(msg.sender, partner);
+    }
+
+    /**
+     * @dev Get the marriage information of an address.
+     * @param _person The address of the person to look up.
+     */
+    function getMarriage(address _person) external view returns (Marriage memory) {
+        return marriages[_person];
+    }
+}
